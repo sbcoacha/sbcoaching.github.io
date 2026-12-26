@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="sv" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Träningsplanering Pro – Spelare, Bibliotek &amp; Delning</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          colors: { appbg: '#0b1120', cardbg: '#131c2e', cardborder: '#1e2c45' },
+        },
+      },
+    };
+  </script>
+  <style>
+    body { background-color: #0b1120; color: #f8fafc; -webkit-tap-highlight-color: transparent; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .chip-active { background-color: rgba(16, 185, 129, 0.22) !important; border-color: #10b981 !important; color: #d1fae5 !important; box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.4); }
+    @media print {
+      body { background: #ffffff !important; color: #0f172a !important; }
+      .no-print { display: none !important; }
+      .print-card { background: #ffffff !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
+    }
+  </style>
+</head>
+<body class="font-sans min-h-screen flex flex-col selection:bg-emerald-500/30 pb-14">
+  <div id="sharedBanner" class="no-print hidden bg-emerald-950/95 border-b border-emerald-500/50 px-3 py-2.5">
+    <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 text-xs sm:text-sm text-emerald-100"><span>🔗</span><span><strong>Du tittar på ett delat pass.</strong> Spara det i ditt bibliotek för att behålla och redigera det.</span></div>
+      <div class="flex items-center gap-2">
+        <button onclick="saveSharedSessionToLibrary()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow transition">Spara i mitt bibliotek</button>
+        <button onclick="dismissSharedBanner()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">Stäng</button>
+      </div>
+    </div>
+  </div>
+
+  <header class="no-print sticky top-0 z-30 bg-[#0b1120]/95 backdrop-blur-md border-b border-[#1e2c45]">
+    <div class="max-w-4xl mx-auto px-2.5 sm:px-4 pt-2.5 pb-2 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-950/60 shrink-0">
+            <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" /><polygon points="12,7 16,10 14.5,14.8 9.5,14.8 8,10" fill="currentColor" fill-opacity="0.25" /></svg>
+          </div>
+          <div class="min-w-0"><h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white truncate leading-tight">Träningsplanering Pro</h1><p class="text-[11px] text-slate-400 truncate leading-tight">Spelare • Byggstenar • Pass • Historik</p></div>
+        </div>
+        <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">Autosparar</span>
+      </div>
+      <nav class="grid grid-cols-5 gap-1 bg-[#131c2e] p-1 rounded-2xl border border-[#1e2c45]" role="tablist">
+        <button data-tab="players" onclick="switchTab('players')" class="tab-btn py-2 px-0.5 rounded-xl text-[10px] sm:text-xs font-bold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition"><span class="text-sm sm:text-base leading-none">👥</span><span class="truncate">Spelare</span></button>
+        <button data-tab="library" onclick="switchTab('library')" class="tab-btn py-2 px-0.5 rounded-xl text-[10px] sm:text-xs font-bold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition"><span class="text-sm sm:text-base leading-none">🧱</span><span class="truncate">Bibliotek</span></button>
+        <button data-tab="plan" onclick="switchTab('plan')" class="tab-btn py-2 px-0.5 rounded-xl text-[10px] sm:text-xs font-bold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition"><span class="text-sm sm:text-base leading-none">📝</span><span class="truncate">Planera</span></button>
+        <button data-tab="field" onclick="switchTab('field')" class="tab-btn py-2 px-0.5 rounded-xl text-[10px] sm:text-xs font-bold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition"><span class="text-sm sm:text-base leading-none">🏟️</span><span class="truncate">På planen</span></button>
+        <button data-tab="history" onclick="switchTab('history')" class="tab-btn py-2 px-0.5 rounded-xl text-[10px] sm:text-xs font-bold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition"><span class="text-sm sm:text-base leading-none">📁</span><span class="truncate">Pass</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div id="toast" class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-200"><div class="bg-[#131c2e] text-white border border-emerald-500/50 px-4 py-2.5 rounded-2xl shadow-2xl text-sm font-semibold flex items-center gap-2 whitespace-nowrap"><span id="toastIcon">✅</span><span id="toastText">Sparat!</span></div></div>
+  <div id="confirmModal" class="no-print fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4"><div class="bg-[#131c2e] border border-[#1e2c45] rounded-2xl max-w-sm w-full p-5 shadow-2xl"><h3 id="confirmTitle" class="text-base font-bold text-white mb-1.5">Bekräfta</h3><p id="confirmMessage" class="text-sm text-slate-300 mb-5">Är du säker?</p><div class="flex gap-2 justify-end"><button onclick="closeConfirm(false)" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold">Avbryt</button><button id="confirmOkBtn" onclick="closeConfirm(true)" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold">Ta bort</button></div></div></div>
+
+  <div id="playerModal" class="no-print fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-[#131c2e] border border-[#1e2c45] rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between"><h3 id="playerModalTitle" class="text-base font-extrabold text-white">Ny spelare</h3><button onclick="closePlayerModal()" class="text-slate-400 hover:text-white text-lg leading-none px-1">✕</button></div>
+      <div class="space-y-2.5">
+        <div><label for="pmName" class="block text-xs font-semibold text-slate-300 mb-1">Namn *</label><input id="pmName" type="text" placeholder="T.ex. Olivia" class="w-full rounded-xl bg-[#0b1120] border border-[#1e2c45] focus:border-emerald-500 outline-none px-3.5 py-2.5 text-sm text-white placeholder-slate-500" /></div>
+        <div class="grid grid-cols-2 gap-2.5"><div><label for="pmAge" class="block text-xs font-semibold text-slate-300 mb-1">Födelseår / Ålder</label><input id="pmAge" type="text" placeholder="T.ex. 2011 / 15 år" class="w-full rounded-xl bg-[#0b1120] border border-[#1e2c45] focus:border-emerald-500 outline-none px-3 py-2.5 text-sm text-white placeholder-slate-500" /></div><div><label for="pmPosition" class="block text-xs font-semibold text-slate-300 mb-1">Position</label><input id="pmPosition" type="text" placeholder="T.ex. Yttermittfält" class="w-full rounded-xl bg-[#0b1120] border border-[#1e2c45] focus:border-emerald-500 outline-none px-3 py-2.5 text-sm text-white placeholder-slate-500" /></div></div>
+        <div><label for="pmFocus" class="block text-xs font-semibold text-slate-300 mb-1">Nuvarande fokusområde / mål</label><input id="pmFocus" type="text" placeholder="T.ex. Första touch framåt &amp; svag fot" class="w-full rounded-xl bg-[#0b1120] border border-[#1e2c45] focus:border-emerald-500 outline-none px-3.5 py-2.5 text-sm text-white placeholder-slate-500" /></div>
+        <div><label for="pmNote" class="block text-xs font-semibold text-slate-300 mb-1">Kort anteckning</label><textarea id="pmNote" rows="2" placeholder="T.ex. Bra explosivitet, trivs med tävlingsmoment." class="w-full rounded-xl bg-[#0b1120] border border-[#1e2c45] focus:border-emerald-500 outline-none px-3.5 py-2 text-sm text-white placeholder-slate-500 resize-y"></textarea></div>
+      </div>
+      <div class="flex gap-2 justify-end pt-2"><button onclick="closePlayerModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold">Avbryt</button><button onclick="savePlayerFromModal()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold">Spara spelare</button></div>
+    </div>
+  </div>
+
+  <main class="flex-1 max-w-4xl w-full mx-auto px-3 py-4 space-y-4">
+    <section id="view-players" class="hidden space-y-4"><div class="bg-[#131c2e] border border-[#1e2c45] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3"><div><h2 class="text-base sm:text-lg font-extrabold text-white">👥 Spelarbibliotek</h2><p class="text-xs text-slate-400">Håll koll på varje spelares fokus, anteckningar och antal genomförda pass.</p></div><button onclick="openPlayerModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs sm:text-sm font-bold shadow transition">+ Ny spelare</button></div><div id="playersGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div></section>
+
+    <section id="view-library" class="hidden space-y-4"><div class="bg-[#131c2e] border border-[#1e2c45] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2"><div><h2 class="text-base sm:text-lg font-extrabold text-white">🧱 Byggstensbibliotek</h2><p class="text-xs text-slate-400">Lägg till eller ta bort övningar &amp; finter. Allt sparas automatiskt.</p></div><span id="libraryCountBadge" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-[#0b1120] border border-[#1e2c45] text-emerald-300">0 byggstenar</span></div><div id="libraryCategories" class="space-y-4"></div></section>
+
+    <section id="view-plan" class="hidden space-y-4">
+      <div class="bg-[#131c2e] border border-[#1e2c45] rounded-2xl p-4 space-y-3.5">
+        <div class="flex items-center justify-between gap-2"><div><h2 class="text-base sm:text-lg font-extrabold text-white">📝 Planera ett pass</h2><p class="text-xs text-slate-400">Välj spelare och klicka i byggstenarna du vill ha med idag.</p></div><button onclick="resetDraft()" class="px-3 py-1.5 rounded-xl bg-[#0b1120] hover:bg-slate-800 border border-[#1e2c45] text-xs font-semibold text-slate-300">↺ Nollställ</button></div>
+        <div class="space-y-2"><label for="planPlayerSelect" class="block text-xs font-semibold text-slate-300">Spelare</label><select id="planPlayerSelect" onchange="selectDraftPlayer(this.value)" class="w-full rounded-xl bg-[#0b1120] border border-[#1e2c45] focus:border-emerald-500 outline-none px-3.5 py-2.5 text-sm text-white"><option value="">— Välj spelare —</option></select><div id="planPlayerFocusBox" class="hidden bg-emerald-950/35 border border-emerald-500/35 rounded-xl px-3.5 py-2 text-xs text-emerald-100"><span class="font-bold text-emerald-300">Spelarens fokus:</span> <span id="planPlayerFocusText"></span></div></div>
+        <div class="grid grid-cols-2 gap-2.5"><div><label for="planDate" class="block text-xs font-semibold text-slate-300 mb-1">Datum</label><input id="planDate" type="date" oninput="updateDraftField('date', this.value)" class="w-full rounded-xl bg-[#0b1120] border border-[#1e2c45] focus:border-emerald-500 outline-none px-3 py-2.5 text-sm text-white" /></div><div><label for="planDuration" class="block text-xs font-semibold text-slate-300 mb-1">Tid / Längd</label><input id="planDuration" type="text" oninput="updateDraftField('duration', this.value)" placeholder="60 min" class="w-full rounded-xl bg-[#0b1120] border border-[#1e2c45] focus:border-emerald-500 outline-none px-3 py-2.5 text-sm text-white placeholder-slate-500" /></div></div>
+        <div><label for="planTheme" class="block text-xs font-semibold text-slate-300 mb-1">Tema / Rubrik</label><input id="planTheme" type="text" oninput="updateDraftField('theme', this.value)" placeholder="T.ex. 1v1, första touch &amp; avslut" class="w-full rounded-xl bg-[#0b1120] border border-[#1e2c45] focus:border-emerald-500 outline-none px-3.5 py-2.5 text-sm text-white placeholder-slate-500" /></div>
+      </div>
+      <div id="planCategories" class="space-y-4"></div>
+      <div class="bg-[#131c2e] border border-[#1e2c45] rounded-2xl p-4 space-y-2"><label for="planCoachPoints" class="block text-sm font-extrabold text-white">💡 Coachpunkter / Fokus inför passet</label><textarea id="planCoachPoints" rows="3" oninput="updateDraftField('coachPoints', this.value)" placeholder="T.ex. Scanna före mottagning, låg tyngdpunkt i finterna, acceleration ut i fri yta." class="w-full rounded-xl bg-[#0b1120] border border-[#1e2c45] focus:border-emerald-500 outline-none px-3.5 py-2.5 text-sm text-white placeholder-slate-500 resize-y"></textarea></div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"><button onclick="startOnField()" class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-extrabold text-sm shadow-lg shadow-emerald-950/60 transition flex items-center justify-center gap-2">🏟️ <span>Starta pass på planen</span></button><button onclick="copyShareLinkForSession(appState.draft)" class="w-full py-3.5 px-4 rounded-xl bg-[#131c2e] hover:bg-slate-800 active:scale-[0.98] text-emerald-300 border border-emerald-500/40 font-bold text-sm transition flex items-center justify-center gap-2">🔗 <span>Kopiera delbar länk</span></button></div>
+    </section>
+
+    <section id="view-field" class="hidden space-y-4">
+      <div class="print-card bg-[#131c2e] border border-[#1e2c45] rounded-2xl p-4 space-y-2"><div class="flex flex-wrap items-start justify-between gap-2"><div><p class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Aktuellt pass på planen</p><h2 id="fieldPlayerName" class="text-2xl font-extrabold text-white mt-0.5">Spelare</h2><p id="fieldMeta" class="text-xs sm:text-sm text-slate-300 mt-0.5">Datum · 60 min · Tema</p></div><span id="fieldProgress" class="no-print text-xs font-bold px-3 py-1.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">0 / 0 klara</span></div><div id="fieldCoachBox" class="hidden bg-emerald-950/35 border border-emerald-500/35 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-emerald-100"><strong class="text-emerald-300">💡 Coachpunkter:</strong> <span id="fieldCoachText"></span></div></div>
+      <div class="no-print bg-[#131c2e] border border-emerald-500/40 rounded-2xl p-4 space-y-3 shadow-lg"><div class="flex items-center justify-between gap-2"><div><p class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Timer</p><div class="flex items-baseline gap-2.5"><span id="timerDisplay" class="text-4xl sm:text-5xl font-black tabular-nums text-white">15:00</span><span id="timerLabel" class="text-xs text-slate-400">15 min</span></div></div><div class="flex gap-2"><button id="timerToggleBtn" onclick="toggleTimer()" class="px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-sm font-bold transition">▶ Starta</button><button onclick="resetTimer()" class="px-3.5 py-3 rounded-xl bg-[#0b1120] hover:bg-slate-800 border border-[#1e2c45] text-slate-300 text-sm font-bold transition" title="Återställ">↺</button></div></div><div class="grid grid-cols-5 gap-1.5"><button onclick="setTimerMinutes(10)" class="py-2 rounded-xl bg-[#0b1120] hover:bg-slate-800 border border-[#1e2c45] text-xs font-bold text-slate-200">10m</button><button onclick="setTimerMinutes(15)" class="py-2 rounded-xl bg-[#0b1120] hover:bg-slate-800 border border-[#1e2c45] text-xs font-bold text-slate-200">15m</button><button onclick="setTimerMinutes(20)" class="py-2 rounded-xl bg-[#0b1120] hover:bg-slate-800 border border-[#1e2c45] text-xs font-bold text-slate-200">20m</button><button onclick="setTimerMinutes(45)" class="py-2 rounded-xl bg-[#0b1120] hover:bg-slate-800 border border-[#1e2c45] text-xs font-bold text-slate-200">45m</button><button onclick="setTimerMinutes(60)" class="py-2 rounded-xl bg-[#0b1120] hover:bg-slate-800 border border-[#1e2c45] text-xs font-bold text-slate-200">60m</button></div></div>
+      <div id="fieldChecklist" class="space-y-3.5"></div>
+      <div class="bg-[#131c2e] border border-[#1e2c45] rounded-2xl p-4 space-y-2.5"><label for="fieldPostNote" class="block text-sm font-extrabold text-emerald-300">📝 Efter passet: Vad funkade bra / bygga vidare på?</label><textarea id="fieldPostNote" rows="3" oninput="updateDraftField('postNote', this.value)" placeholder="T.ex. Väldigt bra driv vid stepover. Nästa pass: högre tempo på första touchen med vänsterfot." class="w-full rounded-xl bg-[#0b1120] border border-[#1e2c45] focus:border-emerald-500 outline-none px-3.5 py-2.5 text-sm text-white placeholder-slate-500 resize-y"></textarea><button onclick="finishAndArchiveSession()" class="no-print w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-extrabold text-sm sm:text-base shadow-lg shadow-emerald-950/60 transition">✅ Avsluta &amp; spara i historiken</button></div>
+    </section>
+
+    <section id="view-history" class="hidden space-y-4">
+      <div class="bg-[#131c2e] border border-[#1e2c45] rounded-2xl p-4 space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><div><h2 class="text-base sm:text-lg font-extrabold text-white">📁 Passhistorik &amp; Delning</h2><p class="text-xs text-slate-400">Sök, filtrera per spelare, dela enskilda pass eller ta backup på allt.</p></div><span id="historyCountBadge" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-[#0b1120] border border-[#1e2c45] text-emerald-300">0 pass</span></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"><input id="historySearch" type="search" oninput="renderHistory()" placeholder="Sök tema, spelare eller övning..." class="w-full rounded-xl bg-[#0b1120] border border-[#1e2c45] focus:border-emerald-500 outline-none px-3.5 py-2.5 text-sm text-white placeholder-slate-500" /><select id="historyPlayerFilter" onchange="renderHistory()" class="w-full rounded-xl bg-[#0b1120] border border-[#1e2c45] focus:border-emerald-500 outline-none px-3.5 py-2.5 text-sm text-white"><option value="">Alla spelare</option></select></div>
+        <div class="flex flex-wrap gap-2 pt-2 border-t border-[#1e2c45]"><button onclick="exportAllJSON()" class="px-3.5 py-2 rounded-xl bg-[#0b1120] hover:bg-slate-800 border border-[#1e2c45] text-xs font-bold text-slate-200 transition">⬇️ Exportera JSON</button><label class="px-3.5 py-2 rounded-xl bg-[#0b1120] hover:bg-slate-800 border border-[#1e2c45] text-xs font-bold text-slate-200 transition cursor-pointer">⬆️ Importera JSON<input type="file" accept=".json,application/json" onchange="importAllJSON(event)" class="hidden" /></label></div>
+      </div>
+      <div id="historyList" class="space-y-3"></div>
+    </section>
+  </main>
+
+<script>
+const STORAGE_KEY = 'traningsplanering_pro_v1';
+const CATEGORIES = [
+  { key: 'warmup', title: 'Uppvärmning', icon: '🏃', placeholder: 'T.ex. Bollkänsla i kvadrat' },
+  { key: 'feints', title: 'Finter', icon: '⚡', placeholder: 'T.ex. Låtsasskott + acceleration' },
+  { key: 'passing', title: 'Passning & Teknik', icon: '🎯', placeholder: 'T.ex. Väggspel & vändning' },
+  { key: 'finishing', title: 'Avslut / Spel', icon: '⚽', placeholder: 'T.ex. 1v1 mot minimål' },
+];
+function uid(prefix = 'id') { return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`; }
+function todayISO() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function createDefaultPlayers() {
+  return [
+    { id: uid('pl'), name: 'Kareem', age: '2011 / 15 år', position: 'Ytter / Forward', focus: '1v1 & avslut i fart', note: 'Explosiv första 5 meter. Gillar tävling på tid.' },
+    { id: uid('pl'), name: 'Olivia', age: '2011 / 15 år', position: 'Yttermittfältare', focus: 'Första touch framåt & svag fot', note: 'Bra speluppfattning, jobbar med snabbare vändningar.' },
+    { id: uid('pl'), name: 'Linnea', age: '2012 / 14 år', position: 'Central mittfältare', focus: 'Mottagning under press & passning', note: 'Scannar bra innan bollmottagning.' },
+    { id: uid('pl'), name: 'Freja', age: '2012 / 14 år', position: 'Forward', focus: 'Direktskott & löpning i boxen', note: 'Stark avslutare, tränar på tajming.' },
+  ];
+}
+function createDefaultLibrary() {
+  return {
+    warmup: ['Bollkänsla i kvadrat','Aktivering & rörlighet','Snabba fötter med koner'],
+    feints: ['Croquetta','Stepover','Inside/outside','Sole rolls','V tap','Double V tap','Cruyff','Inside /outside both feet'],
+    passing: ['Mottagning under press','Väggspel & vändning','Svag fot 2-touch'],
+    finishing: ['3-stegs avslutssekvens utanför 16m','Direktskott efter halvt bakåtpass','1v1 mot minimål','Avslut i fart'],
+  };
+}
+function createEmptyDraft(playerName = '') { return { id:null, playerName, date:todayISO(), duration:'60 min', theme:'', selected:{warmup:[],feints:[],passing:[],finishing:[]}, coachPoints:'', postNote:'' }; }
+let appState = { tab:'plan', players:createDefaultPlayers(), library:createDefaultLibrary(), draft:createEmptyDraft(), history:[], expandedHistoryId:null };
+let sharedIncomingSession=null, editingPlayerId=null, confirmCallback=null, toastTimer=null;
+let timer={initialSec:900,remainingSec:900,running:false,interval:null};
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({players:appState.players,library:appState.library,draft:appState.draft,history:appState.history})); }
+  catch(e) { showToast('Kunde inte spara i webbläsaren','⚠️'); }
+}
+function loadState() {
+  try {
+    const raw=localStorage.getItem(STORAGE_KEY);
+    if(raw) {
+      const parsed=JSON.parse(raw);
+      if(Array.isArray(parsed.players)) appState.players=parsed.players;
+      if(parsed.library) appState.library={...createDefaultLibrary(),...parsed.library};
+      if(parsed.draft) appState.draft={...createEmptyDraft(),...parsed.draft};
+      if(Array.isArray(parsed.history)) appState.history=parsed.history;
+      return;
+    }
+  } catch(e) {}
+  saveState();
+}
+function escapeHtml(str) { return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function showToast(text,icon='✅') {
+  const el=document.getElementById('toast'); document.getElementById('toastIcon').textContent=icon; document.getElementById('toastText').textContent=text;
+  el.classList.remove('opacity-0','translate-y-3'); el.classList.add('opacity-100','translate-y-0'); clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{el.classList.add('opacity-0','translate-y-3');el.classList.remove('opacity-100','translate-y-0');},2400);
+}
+function openConfirm(title,message,okLabel,cb) {
+  document.getElementById('confirmTitle').textContent=title; document.getElementById('confirmMessage').textContent=message; document.getElementById('confirmOkBtn').textContent=okLabel||'Bekräfta'; confirmCallback=cb;
+  const m=document.getElementById('confirmModal');m.classList.remove('hidden');m.classList.add('flex');
+}
+function closeConfirm(accepted) { const m=document.getElementById('confirmModal');m.classList.add('hidden');m.classList.remove('flex');if(accepted&&typeof confirmCallback==='function')confirmCallback();confirmCallback=null; }
+function encodeBase64Url(obj) {
+  const bytes=new TextEncoder().encode(JSON.stringify(obj));let bin='';for(let i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function decodeBase64Url(b64url) {
+  const b64=b64url.replace(/-/g,'+').replace(/_/g,'/');const padded=b64+'='.repeat((4-(b64.length%4))%4);const bin=atob(padded);const bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return JSON.parse(new TextDecoder().decode(bytes));
+}
+function copyTextFallback(text,successMsg,icon='📋') {
+  const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');showToast(successMsg,icon);}catch(e){showToast('Kunde inte kopiera automatiskt','⚠️');}document.body.removeChild(ta);
+}
+function checkSharedUrl() {
+  const hash=window.location.hash||'';if(!hash.startsWith('#data='))return;
+  try { const decoded=decodeBase64Url(hash.slice(6));if(decoded&&decoded.selected){sharedIncomingSession=decoded;appState.draft={...createEmptyDraft(),...decoded,id:null};document.getElementById('sharedBanner').classList.remove('hidden');appState.tab='field';} }
+  catch(e){showToast('Kunde inte läsa delningslänken','⚠️');}
+}
+function saveSharedSessionToLibrary() {
+  if(!sharedIncomingSession)return;const entry={...JSON.parse(JSON.stringify(sharedIncomingSession)),id:uid('pass'),savedAt:new Date().toISOString(),completed:false};
+  appState.history.unshift(entry);saveState();dismissSharedBanner();switchTab('history');showToast('Passet sparades i ditt bibliotek!','💾');
+}
+function dismissSharedBanner() { sharedIncomingSession=null;document.getElementById('sharedBanner').classList.add('hidden');try{history.replaceState(null,'',window.location.pathname+window.location.search);}catch(e){} }
+function copyShareLinkForSession(sess) {
+  try {
+    const clean={playerName:sess.playerName||'',date:sess.date||todayISO(),duration:sess.duration||'60 min',theme:sess.theme||'',selected:sess.selected||{warmup:[],feints:[],passing:[],finishing:[]},coachPoints:sess.coachPoints||'',postNote:sess.postNote||''};
+    const url=`${window.location.href.split('#')[0]}#data=${encodeBase64Url(clean)}`;copyTextFallback(url,'Delbar länk kopierad!','🔗');
+  } catch(e){showToast('Kunde inte skapa delbar länk','⚠️');}
+}
+function switchTab(tab) {
+  appState.tab=tab;['players','library','plan','field','history'].forEach(t=>document.getElementById(`view-${t}`).classList.toggle('hidden',t!==tab));
+  document.querySelectorAll('.tab-btn').forEach(btn=>{const active=btn.dataset.tab===tab;btn.className=active?'tab-btn py-2 px-0.5 rounded-xl text-[10px] sm:text-xs font-bold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition bg-emerald-600 text-white shadow':'tab-btn py-2 px-0.5 rounded-xl text-[10px] sm:text-xs font-bold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition text-slate-300 hover:text-white hover:bg-white/5';});
+  if(tab==='players')renderPlayers();if(tab==='library')renderLibrary();if(tab==='plan')renderPlan();if(tab==='field')renderField();if(tab==='history')renderHistory();window.scrollTo({top:0,behavior:'smooth'});
+}
+function countSessionsForPlayer(name) { const target=(name||'').trim().toLowerCase();if(!target)return 0;return appState.history.filter(h=>(h.playerName||'').trim().toLowerCase()===target).length; }
+function renderPlayers() {
+  const grid=document.getElementById('playersGrid');
+  if(!appState.players.length){grid.innerHTML=`<div class="col-span-full bg-[#131c2e] border border-dashed border-[#1e2c45] rounded-2xl p-8 text-center"><p class="text-sm font-bold text-slate-200">Inga spelare tillagda ännu</p><button onclick="openPlayerModal()" class="mt-3 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">+ Lägg till spelare</button></div>`;return;}
+  grid.innerHTML=appState.players.map(p=>{const count=countSessionsForPlayer(p.name);return `
+    <article class="bg-[#131c2e] border border-[#1e2c45] rounded-2xl p-4 flex flex-col gap-2.5 shadow">
+      <div class="flex items-start justify-between gap-2"><div class="min-w-0"><h3 class="text-base font-extrabold text-white truncate">${escapeHtml(p.name)}</h3><p class="text-xs text-slate-400">${escapeHtml([p.age,p.position].filter(Boolean).join(' · ')||'—')}</p></div><span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">${count} pass</span></div>
+      ${p.focus?`<div class="bg-[#0b1120] border border-[#1e2c45] rounded-xl px-3 py-2"><span class="block text-[10px] font-bold uppercase tracking-wider text-emerald-400">Fokusområde</span><p class="text-xs sm:text-sm font-semibold text-slate-100 mt-0.5">${escapeHtml(p.focus)}</p></div>`:''}
+      ${p.note?`<p class="text-xs text-slate-400 leading-relaxed">${escapeHtml(p.note)}</p>`:''}
+      <div class="flex items-center gap-2 pt-1 mt-auto"><button onclick="planForPlayer('${escapeHtml(p.name).replace(/'/g,"\\'")}')" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">📝 Planera pass</button><button onclick="openPlayerModal('${p.id}')" class="py-2.5 px-3 rounded-xl bg-[#0b1120] hover:bg-slate-800 border border-[#1e2c45] text-slate-200 text-xs font-semibold" title="Redigera">✏️</button><button onclick="deletePlayer('${p.id}')" class="py-2.5 px-3 rounded-xl bg-[#0b1120] hover:bg-rose-950/70 border border-[#1e2c45] text-slate-300 hover:text-rose-300 text-xs font-semibold" title="Ta bort">🗑️</button></div>
+    </article>`;}).join('');
+}
+function openPlayerModal(id=null) {
+  editingPlayerId=id;const p=id?appState.players.find(x=>x.id===id):null;document.getElementById('playerModalTitle').textContent=p?'Redigera spelare':'Ny spelare';
+  document.getElementById('pmName').value=p?.name||'';document.getElementById('pmAge').value=p?.age||'';document.getElementById('pmPosition').value=p?.position||'';document.getElementById('pmFocus').value=p?.focus||'';document.getElementById('pmNote').value=p?.note||'';
+  const m=document.getElementById('playerModal');m.classList.remove('hidden');m.classList.add('flex');
+}
+function closePlayerModal(){editingPlayerId=null;const m=document.getElementById('playerModal');m.classList.add('hidden');m.classList.remove('flex');}
+function savePlayerFromModal() {
+  const name=(document.getElementById('pmName').value||'').trim();if(!name){showToast('Ange spelarens namn','⚠️');return;}
+  const data={name,age:(document.getElementById('pmAge').value||'').trim(),position:(document.getElementById('pmPosition').value||'').trim(),focus:(document.getElementById('pmFocus').value||'').trim(),note:(document.getElementById('pmNote').value||'').trim()};
+  if(editingPlayerId){const idx=appState.players.findIndex(x=>x.id===editingPlayerId);if(idx>=0)appState.players[idx]={...appState.players[idx],...data};showToast('Spelare uppdaterad','✏️');}
+  else{appState.players.push({id:uid('pl'),...data});showToast('Spelare tillagd','👤');}
+  saveState();closePlayerModal();renderPlayers();
+}
+function deletePlayer(id){const p=appState.players.find(x=>x.id===id);if(!p)return;openConfirm('Ta bort spelare?',`Vill du ta bort "${p.name}" från spelarbiblioteket?`,'Ta bort',()=>{appState.players=appState.players.filter(x=>x.id!==id);saveState();renderPlayers();showToast('Spelare borttagen','🗑️');});}
+function planForPlayer(name){appState.draft.playerName=name;appState.draft.date=todayISO();saveState();switchTab('plan');}
+function renderLibrary() {
+  let total=0;const html=CATEGORIES.map(cat=>{const list=appState.library[cat.key]||[];total+=list.length;
+    const itemsHtml=list.length?list.map((text,idx)=>`<div class="flex items-center justify-between gap-2 bg-[#0b1120] border border-[#1e2c45] rounded-xl px-3.5 py-2.5"><span class="text-sm font-medium text-slate-100 break-words">• ${escapeHtml(text)}</span><button onclick="removeLibraryItem('${cat.key}',${idx})" class="text-slate-400 hover:text-rose-400 text-xs px-2 py-1 shrink-0" title="Ta bort">✕</button></div>`).join(''):`<p class="text-xs text-slate-500 italic">Inga byggstenar i denna kategori ännu.</p>`;
+    return `<div class="bg-[#131c2e] border border-[#1e2c45] rounded-2xl p-4 space-y-3"><div class="flex items-center justify-between"><h3 class="text-sm sm:text-base font-extrabold text-amber-300 flex items-center gap-2"><span>${cat.icon}</span><span>${cat.title}</span></h3><span class="text-xs font-semibold text-slate-400">${list.length} st</span></div><div class="space-y-2">${itemsHtml}</div><div class="flex gap-2 pt-2 border-t border-[#1e2c45]"><input id="libInput-${cat.key}" type="text" placeholder="${cat.placeholder}" onkeydown="if(event.key==='Enter'){event.preventDefault();addLibraryItem('${cat.key}');}" class="flex-1 rounded-xl bg-[#0b1120] border border-[#1e2c45] focus:border-emerald-500 outline-none px-3.5 py-2.5 text-sm text-white placeholder-slate-500" /><button onclick="addLibraryItem('${cat.key}')" class="px-4 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-200 text-sm font-bold shrink-0">+ Lägg till</button></div></div>`;
+  }).join('');
+  document.getElementById('libraryCategories').innerHTML=html;document.getElementById('libraryCountBadge').textContent=`${total} byggstenar`;
+}
+function addLibraryItem(catKey){const input=document.getElementById(`libInput-${catKey}`);const val=(input.value||'').trim();if(!val)return;appState.library[catKey]=appState.library[catKey]||[];if(!appState.library[catKey].includes(val)){appState.library[catKey].push(val);saveState();}input.value='';renderLibrary();showToast('Tillagd i biblioteket','🧱');}
+function removeLibraryItem(catKey,idx){appState.library[catKey].splice(idx,1);saveState();renderLibrary();}
+function renderPlan() {
+  const d=appState.draft,sel=document.getElementById('planPlayerSelect');
+  sel.innerHTML=`<option value="">— Välj spelare —</option>`+appState.players.map(p=>`<option value="${escapeHtml(p.name)}" ${p.name===d.playerName?'selected':''}>${escapeHtml(p.name)}${p.position?` (${escapeHtml(p.position)})`:''}</option>`).join('');
+  updatePlanFocusBox();document.getElementById('planDate').value=d.date||todayISO();document.getElementById('planDuration').value=d.duration||'60 min';document.getElementById('planTheme').value=d.theme||'';document.getElementById('planCoachPoints').value=d.coachPoints||'';
+  const catHtml=CATEGORIES.map(cat=>{const lib=appState.library[cat.key]||[],selectedArr=d.selected[cat.key]||[],selectedSet=new Set(selectedArr.map(i=>i.text));
+    const chips=lib.map(text=>{const active=selectedSet.has(text),safe=escapeHtml(text).replace(/'/g,"\\'");return `<button type="button" onclick="togglePlanChip('${cat.key}','${safe}')" class="px-3.5 py-2.5 rounded-xl border text-left text-xs sm:text-sm font-semibold transition active:scale-95 flex items-center gap-1.5 ${active?'chip-active':'bg-[#0b1120] border-[#1e2c45] text-slate-200 hover:border-slate-500'}"><span>${active?'✓':'+'}</span><span>${escapeHtml(text)}</span></button>`;}).join('');
+    return `<div class="bg-[#131c2e] border border-[#1e2c45] rounded-2xl p-4 space-y-3"><div class="flex items-center justify-between"><h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2"><span>${cat.icon}</span><span>${cat.title}</span></h3><span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${selectedArr.length?'bg-emerald-500/20 text-emerald-300':'bg-[#0b1120] text-slate-500'}">${selectedArr.length} vald${selectedArr.length===1?'':'a'}</span></div><div class="flex flex-wrap gap-2">${chips||'<span class="text-xs text-slate-500 italic">Tomt bibliotek</span>'}</div><div class="flex gap-2 pt-1"><input id="quickNew-${cat.key}" type="text" placeholder="Ny byggsten (sparas i biblioteket)..." onkeydown="if(event.key==='Enter'){event.preventDefault();addQuickLibraryAndSelect('${cat.key}');}" class="flex-1 rounded-xl bg-[#0b1120] border border-[#1e2c45] focus:border-emerald-500 outline-none px-3 py-2 text-xs sm:text-sm text-white placeholder-slate-500" /><button type="button" onclick="addQuickLibraryAndSelect('${cat.key}')" class="px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-200 text-xs font-bold shrink-0">+ Ny</button></div></div>`;
+  }).join('');document.getElementById('planCategories').innerHTML=catHtml;
+}
+function updatePlanFocusBox(){const box=document.getElementById('planPlayerFocusBox'),p=appState.players.find(x=>x.name===appState.draft.playerName);if(p&&p.focus){document.getElementById('planPlayerFocusText').textContent=p.focus;box.classList.remove('hidden');}else box.classList.add('hidden');}
+function selectDraftPlayer(name){appState.draft.playerName=name;saveState();updatePlanFocusBox();}
+function updateDraftField(field,val){appState.draft[field]=val;saveState();}
+function togglePlanChip(catKey,text){const arr=appState.draft.selected[catKey]||[],idx=arr.findIndex(i=>i.text===text);if(idx>=0)arr.splice(idx,1);else arr.push({text,checked:false});appState.draft.selected[catKey]=arr;saveState();renderPlan();}
+function addQuickLibraryAndSelect(catKey){const input=document.getElementById(`quickNew-${catKey}`),val=(input.value||'').trim();if(!val)return;appState.library[catKey]=appState.library[catKey]||[];if(!appState.library[catKey].includes(val))appState.library[catKey].push(val);appState.draft.selected[catKey]=appState.draft.selected[catKey]||[];if(!appState.draft.selected[catKey].some(i=>i.text===val))appState.draft.selected[catKey].push({text:val,checked:false});input.value='';saveState();renderPlan();showToast('Sparad i biblioteket & vald!','✓');}
+function resetDraft(){openConfirm('Nollställ planering?','Alla valda byggstenar och fält i Planera rensas.','Nollställ',()=>{appState.draft=createEmptyDraft();saveState();renderPlan();showToast('Planeringen nollställdes','↺');});}
+function startOnField(){switchTab('field');}
+function renderField() {
+  const d=appState.draft;document.getElementById('fieldPlayerName').textContent=d.playerName||'Dagens pass';document.getElementById('fieldMeta').textContent=[d.date,d.duration,d.theme].filter(Boolean).join(' · ')||'60 min';
+  const coachBox=document.getElementById('fieldCoachBox');if((d.coachPoints||'').trim()){document.getElementById('fieldCoachText').textContent=d.coachPoints;coachBox.classList.remove('hidden');}else coachBox.classList.add('hidden');
+  document.getElementById('fieldPostNote').value=d.postNote||'';let total=0,done=0;
+  const html=CATEGORIES.map(cat=>{const items=d.selected?.[cat.key]||[];if(!items.length)return '';total+=items.length;done+=items.filter(i=>i.checked).length;
+    const rows=items.map((it,idx)=>`<label class="flex items-start gap-3.5 p-3.5 rounded-xl border cursor-pointer select-none transition active:scale-[0.99] ${it.checked?'bg-emerald-950/25 border-emerald-700/40':'bg-[#0b1120] border-[#1e2c45]'}"><input type="checkbox" ${it.checked?'checked':''} onchange="toggleFieldCheck('${cat.key}',${idx},this.checked)" class="mt-0.5 w-6 h-6 accent-emerald-500 rounded shrink-0 cursor-pointer" /><span class="text-base sm:text-lg leading-snug font-bold ${it.checked?'line-through text-slate-500':'text-white'}">${escapeHtml(it.text)}</span></label>`).join('');
+    return `<article class="print-card bg-[#131c2e] border border-[#1e2c45] rounded-2xl p-4 space-y-2.5"><h3 class="text-base sm:text-lg font-extrabold text-amber-300 flex items-center gap-2"><span>${cat.icon}</span><span>${cat.title}</span></h3><div class="space-y-2">${rows}</div></article>`;
+  }).join('');
+  document.getElementById('fieldChecklist').innerHTML=html||`<div class="bg-[#131c2e] border border-dashed border-[#1e2c45] rounded-2xl p-8 text-center"><p class="text-sm font-bold text-slate-200">Inga moment valda för passet ännu</p><button onclick="switchTab('plan')" class="mt-3 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Gå till Planera</button></div>`;
+  document.getElementById('fieldProgress').textContent=`${done} / ${total} klara`;
+}
+function toggleFieldCheck(catKey,idx,checked){if(appState.draft.selected[catKey]?.[idx]){appState.draft.selected[catKey][idx].checked=checked;saveState();renderField();}}
+function finishAndArchiveSession() {
+  const d=appState.draft,count=CATEGORIES.reduce((s,c)=>s+(d.selected?.[c.key]?.length||0),0);if(!d.playerName&&count===0){showToast('Välj spelare eller moment först','⚠️');return;}
+  const entry={id:d.id||uid('pass'),playerName:d.playerName||'Namnlös spelare',date:d.date||todayISO(),duration:d.duration||'60 min',theme:d.theme||'',selected:JSON.parse(JSON.stringify(d.selected)),coachPoints:d.coachPoints||'',postNote:d.postNote||'',completed:true,savedAt:new Date().toISOString()};
+  const existingIdx=appState.history.findIndex(h=>h.id===entry.id);if(existingIdx>=0)appState.history[existingIdx]=entry;else appState.history.unshift(entry);
+  appState.draft.id=entry.id;saveState();showToast('Passet sparat i historiken!','✅');switchTab('history');
+}
+function formatTime(sec){const m=Math.floor(sec/60),s=sec%60;return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;}
+function updateTimerUI(){document.getElementById('timerDisplay').textContent=formatTime(timer.remainingSec);document.getElementById('timerLabel').textContent=`${Math.round(timer.initialSec/60)} min`;document.getElementById('timerToggleBtn').textContent=timer.running?'⏸ Pausa':'▶ Starta';}
+function setTimerMinutes(mins){clearInterval(timer.interval);timer.running=false;timer.initialSec=mins*60;timer.remainingSec=mins*60;updateTimerUI();}
+function resetTimer(){clearInterval(timer.interval);timer.running=false;timer.remainingSec=timer.initialSec;updateTimerUI();}
+function toggleTimer(){if(timer.running){clearInterval(timer.interval);timer.running=false;updateTimerUI();return;}if(timer.remainingSec<=0)timer.remainingSec=timer.initialSec;timer.running=true;updateTimerUI();timer.interval=setInterval(()=>{if(timer.remainingSec>0){timer.remainingSec-=1;updateTimerUI();}else{clearInterval(timer.interval);timer.running=false;updateTimerUI();showToast('Tiden är ute!','⏱️');}},1000);}
+function renderHistory() {
+  const search=(document.getElementById('historySearch').value||'').trim().toLowerCase(),filterEl=document.getElementById('historyPlayerFilter'),currentFilter=filterEl.value;
+  const uniqueNames=[...new Set([...appState.players.map(p=>p.name),...appState.history.map(h=>h.playerName)].filter(Boolean))];
+  filterEl.innerHTML=`<option value="">Alla spelare</option>`+uniqueNames.map(n=>`<option value="${escapeHtml(n)}" ${n===currentFilter?'selected':''}>${escapeHtml(n)}</option>`).join('');
+  const filtered=appState.history.filter(h=>{if(currentFilter&&h.playerName!==currentFilter)return false;if(!search)return true;const drills=CATEGORIES.map(c=>(h.selected?.[c.key]||[]).map(i=>i.text).join(' ')).join(' ');return `${h.playerName} ${h.theme} ${h.date} ${h.coachPoints} ${h.postNote} ${drills}`.toLowerCase().includes(search);});
+  document.getElementById('historyCountBadge').textContent=`${appState.history.length} pass`;const container=document.getElementById('historyList');
+  if(!filtered.length){container.innerHTML=`<div class="bg-[#131c2e] border border-dashed border-[#1e2c45] rounded-2xl p-8 text-center"><div class="text-3xl mb-2">📁</div><p class="text-sm font-bold text-slate-200">Inga sparade pass matchade</p><p class="text-xs text-slate-400 mt-1">Planera ett pass och spara det via <strong>På planen → Avsluta &amp; spara</strong>.</p></div>`;return;}
+  container.innerHTML=filtered.map(h=>{const isOpen=appState.expandedHistoryId===h.id,total=CATEGORIES.reduce((s,c)=>s+(h.selected?.[c.key]?.length||0),0);
+    const details=isOpen?`<div class="pt-3 mt-3 border-t border-[#1e2c45] space-y-3">
+      ${h.coachPoints?`<p class="text-xs text-emerald-200 bg-emerald-950/30 border border-emerald-500/30 rounded-xl px-3 py-2"><strong>💡 Coachpunkter:</strong> ${escapeHtml(h.coachPoints)}</p>`:''}
+      ${CATEGORIES.map(c=>{const items=h.selected?.[c.key]||[];if(!items.length)return '';return `<div><h4 class="text-xs font-extrabold text-amber-300 uppercase tracking-wider mb-1">${c.icon} ${c.title}</h4><ul class="space-y-1">${items.map(it=>`<li class="text-sm text-slate-200 flex items-center gap-2"><span>${it.checked?'✅':'•'}</span><span>${escapeHtml(it.text)}</span></li>`).join('')}</ul></div>`;}).join('')}
+      ${h.postNote?`<div class="bg-[#0b1120] border border-[#1e2c45] rounded-xl px-3 py-2"><span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Efter passet</span><p class="text-sm text-slate-200 mt-0.5 whitespace-pre-line">${escapeHtml(h.postNote)}</p></div>`:''}
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1"><button onclick="viewHistoryOnField('${h.id}')" class="py-2 px-2.5 rounded-xl bg-[#0b1120] hover:bg-slate-800 border border-[#1e2c45] text-xs font-bold text-slate-200">👁️ Visa</button><button onclick="duplicateToPlan('${h.id}')" class="py-2 px-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-xs font-bold text-emerald-200">♻️ Duplicera</button><button onclick="shareHistoryById('${h.id}')" class="py-2 px-2.5 rounded-xl bg-[#0b1120] hover:bg-slate-800 border border-[#1e2c45] text-xs font-bold text-emerald-300">🔗 Dela länk</button><button onclick="copyHistoryAsText('${h.id}')" class="py-2 px-2.5 rounded-xl bg-[#0b1120] hover:bg-slate-800 border border-[#1e2c45] text-xs font-bold text-slate-200">📋 Kopiera text</button><button onclick="deleteHistory('${h.id}')" class="col-span-2 sm:col-span-1 py-2 px-2.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 border border-rose-800/50 text-xs font-bold text-rose-200">🗑️ Ta bort</button></div>
+    </div>`:'';
+    return `<article class="bg-[#131c2e] border border-[#1e2c45] rounded-2xl p-4 shadow"><button type="button" onclick="toggleHistory('${h.id}')" class="w-full text-left flex items-start justify-between gap-2"><div class="min-w-0"><h3 class="text-base font-extrabold text-white">${escapeHtml(h.playerName)}</h3><p class="text-xs text-slate-400 mt-0.5">${escapeHtml(h.date)} · ${escapeHtml(h.duration||'60 min')} · ${total} moment</p>${h.theme?`<p class="text-xs text-emerald-300 mt-1 truncate">🎯 ${escapeHtml(h.theme)}</p>`:''}</div><span class="text-slate-400 text-sm shrink-0">${isOpen?'▲':'▼'}</span></button>${details}</article>`;
+  }).join('');
+}
+function toggleHistory(id){appState.expandedHistoryId=appState.expandedHistoryId===id?null:id;renderHistory();}
+function viewHistoryOnField(id){const h=appState.history.find(x=>x.id===id);if(!h)return;appState.draft=JSON.parse(JSON.stringify(h));saveState();switchTab('field');}
+function duplicateToPlan(id){const h=appState.history.find(x=>x.id===id);if(!h)return;const copy=JSON.parse(JSON.stringify(h));copy.id=null;copy.date=todayISO();copy.postNote='';CATEGORIES.forEach(c=>(copy.selected[c.key]||[]).forEach(i=>{i.checked=false;}));appState.draft=copy;saveState();switchTab('plan');showToast('Duplicerat till Planera!','♻️');}
+function shareHistoryById(id){const h=appState.history.find(x=>x.id===id);if(h)copyShareLinkForSession(h);}
+function copyHistoryAsText(id) {
+  const h=appState.history.find(x=>x.id===id);if(!h)return;
+  const lines=[`⚽ ${h.playerName} (${h.date}, ${h.duration||'60 min'})`,h.theme?`🎯 Tema: ${h.theme}`:'',h.coachPoints?`💡 Coachpunkter: ${h.coachPoints}`:'',''].filter(Boolean);
+  CATEGORIES.forEach(c=>{const items=h.selected?.[c.key]||[];if(!items.length)return;lines.push(`${c.icon} ${c.title}`);items.forEach(it=>lines.push(`${it.checked?'☑':'☐'} ${it.text}`));lines.push('');});
+  if(h.postNote){lines.push('📝 Efter passet:');lines.push(h.postNote);}copyTextFallback(lines.join('\n').trim(),'Kopierat för WhatsApp/Notion!','📋');
+}
+function deleteHistory(id){const h=appState.history.find(x=>x.id===id);if(!h)return;openConfirm('Ta bort pass?',`Vill du ta bort passet med "${h.playerName}" (${h.date})?`,'Ta bort',()=>{appState.history=appState.history.filter(x=>x.id!==id);if(appState.expandedHistoryId===id)appState.expandedHistoryId=null;saveState();renderHistory();showToast('Passet borttaget','🗑️');});}
+function exportAllJSON() {
+  const payload=JSON.stringify({exportedAt:new Date().toISOString(),players:appState.players,library:appState.library,history:appState.history},null,2);
+  const blob=new Blob([payload],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`traningsplanering-pro-backup-${todayISO()}.json`;a.click();URL.revokeObjectURL(url);showToast('Backup exporterad (JSON)!','⬇️');
+}
+function importAllJSON(event) {
+  const file=event.target.files?.[0];if(!file)return;const reader=new FileReader();
+  reader.onload=()=>{try{const parsed=JSON.parse(String(reader.result||''));if(Array.isArray(parsed.players))appState.players=parsed.players;if(parsed.library)appState.library={...createDefaultLibrary(),...parsed.library};if(Array.isArray(parsed.history))appState.history=parsed.history;saveState();renderHistory();showToast('Backup importerad!','⬆️');}catch(e){showToast('Ogiltig JSON-fil','⚠️');}};
+  reader.readAsText(file);event.target.value='';
+}
+window.addEventListener('load',()=>{loadState();checkSharedUrl();updateTimerUI();switchTab(appState.tab);});
+</script>
+</body>
+</html>
