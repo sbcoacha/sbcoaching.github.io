@@ -279,7 +279,7 @@ function finishAndArchiveSession() {
 }
 function formatTime(sec){const m=Math.floor(sec/60),s=sec%60;return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;}
 function updateTimerUI(){document.getElementById('timerDisplay').textContent=formatTime(timer.remainingSec);document.getElementById('timerLabel').textContent=`${Math.round(timer.initialSec/60)} min${timer.currentLabel?' · '+timer.currentLabel:''}`;document.getElementById('timerToggleBtn').textContent=timer.running?'⏸ Pausa':'▶ Starta';}
-function setTimerMinutes(mins){clearInterval(timer.interval);timer.running=false;timer.initialSec=mins*60;timer.remainingSec=mins*60;updateTimerUI();}
+function setTimerMinutes(mins){clearInterval(timer.interval);timer.running=false;timer.currentLabel=null;timer.initialSec=mins*60;timer.remainingSec=mins*60;updateTimerUI();}
 function resetTimer(){clearInterval(timer.interval);timer.running=false;timer.remainingSec=timer.initialSec;updateTimerUI();}
 function toggleTimer(){if(timer.running){clearInterval(timer.interval);timer.running=false;updateTimerUI();return;}if(timer.remainingSec<=0)timer.remainingSec=timer.initialSec;timer.running=true;updateTimerUI();timer.interval=setInterval(()=>{if(timer.remainingSec>0){timer.remainingSec-=1;updateTimerUI();}else{clearInterval(timer.interval);timer.running=false;updateTimerUI();showToast('Tiden är ute!','⏱️');}},1000);}
 function renderHistory() {
